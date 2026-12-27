@@ -38,7 +38,7 @@ function pilot(a,t){log(a.call,t,true);speak(t,a);}
 function select(id){selected=id;renderSide();}
 let listSignature='';
 function renderSide(){
- const a=getSel();$('selectedCard').innerHTML=`<div class="callsign">${a.call}</div><div class="meta">${a.kind} · ${a.type} · ${phaseText(a.phase)} · RWY ${a.runway}</div><div class="stats"><div class="stat"><b>${a.alt.toLocaleString()}</b><small>ALT FT</small></div><div class="stat"><b>${a.spd}</b><small>KNOTS</small></div><div class="stat"><b>${a.hdg}°</b><small>HEADING</small></div></div>`;
+ const a=getSel();$('selectedCard').innerHTML=`<div class="callsign">${a.call}</div><div class="meta">${a.kind} · ${a.type} · ${phaseText(a.phase)} · RWY ${a.runway}</div><div class="stats"><div class="stat"><b>${Math.round(a.alt).toLocaleString()}</b><small>ALT FT</small></div><div class="stat"><b>${a.spd}</b><small>KNOTS</small></div><div class="stat"><b>${a.hdg}°</b><small>HEADING</small></div></div>`;
  const signature=aircraft.map(x=>[x.id,x.phase,x.id===selected].join(':')).join('|');
  if(signature!==listSignature){listSignature=signature; $('aircraftList').innerHTML='';aircraft.forEach(x=>{if(x.phase==='departed')return;let b=document.createElement('button');b.className='aircraft'+(x.id===selected?' selected-row':'');b.innerHTML=`<span>${x.call}<small>${x.type} · ${phaseText(x.phase)}</small></span><span class="tag">${x.kind}</span>`;b.onclick=()=>select(x.id);$('aircraftList').appendChild(b)});}
  $('trafficCount').textContent=aircraft.filter(a=>a.phase!=='departed').length.toString().padStart(2,'0')+' AC';
@@ -344,7 +344,7 @@ function drawRadar(w,h){
    ctx.strokeStyle='rgba(235,245,255,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+8,y-5);ctx.lineTo(labelX-4,labelY-5);ctx.stroke();
    roundRect(labelX-3,labelY-12,132,27,4,'rgba(4,14,20,.88)','rgba(255,255,255,.32)');
    ctx.fillStyle=a.color;ctx.font='bold 10px Consolas';ctx.fillText(a.call,labelX,labelY);
-   ctx.fillStyle='#fff';ctx.font='9px Consolas';ctx.fillText(`${a.alt}ft  ${a.spd}kt`,labelX,labelY+10);
+   ctx.fillStyle='#fff';ctx.font='9px Consolas';ctx.fillText(`${Math.round(a.alt)}ft  ${Math.round(a.spd)}kt`,labelX,labelY+10);
  });
  ctx.fillStyle='rgba(4,14,20,.8)';roundRect(12,h-31,215,20,4,'rgba(4,14,20,.8)','rgba(255,255,255,.15)');
  ctx.fillStyle='#eaf4f8';ctx.font='9px Segoe UI';ctx.fillText('SATELLITE MAP · SIMULATED TRAFFIC OVERLAY',20,h-17);
