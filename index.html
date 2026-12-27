@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="ewr-build" content="development">
+<title>EWR Tower — ATC Simulator</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">EWR</div><div><strong>NEWARK TOWER</strong><small>ATC SIMULATOR · WEB EDITION</small></div></div>
+ <div class="header-right"><span><i class="live-dot"></i>SIMULATION ACTIVE</span><span id="clock">LOCAL --:--:--</span><span id="buildLabel">BUILD DEV</span></div><button id="updateGame" class="utility" type="button">↻ Check for update</button>
+</header>
+<main>
+ <div class="topline"><div class="airport"><h1>Newark Liberty <span style="color:#70c9e8">/ KEWR</span></h1><p>Newark, New Jersey · Fictional training scenario · Traffic is simulated</p></div><div class="badges"><span class="pill">WIND <b>220° / 08 KT</b></span><span class="pill">VIS <b>10 SM</b></span><span class="pill">ALTIMETER <b>29.92</b></span><span class="pill">ACTIVE <b id="trafficCount">06 AC</b></span></div></div>
+ <nav class="tabs">
+  <button class="tab active" data-view="radar">01 · TOWER VIEW</button>
+  <button class="tab" data-view="runway">02 · RUNWAY VIEW</button>
+  <button class="tab" data-view="binoculars">03 · BINOCULARS</button>
+ </nav>
+ <div class="zoombar"><label for="zoom">BINOCULAR ZOOM</label><input id="zoom" type="range" min="1" max="5" step="0.25" value="2.5"><output id="zoomValue">2.5×</output></div>
+ <div class="commandbar">
+  <input id="command" autocomplete="off" placeholder='Type a radio call… e.g. "United 2147, runway 22L, cleared to land"'>
+  <button id="send">SEND</button><button class="ptt" id="ptt">🎙 PUSH TO TALK</button><button id="newTraffic">+ TRAFFIC</button><button id="testAudio">Test audio</button>
+ </div>
+ <div class="help"><span id="micStatus">Voice: press Push to Talk and allow microphone access. If your browser does not support speech recognition, use typed commands.</span><span>Keyboard shortcuts: 1 Tower · 2 Runway · 3 Binoculars · +/- Zoom · Space PTT · Enter Send</span></div>
+ <div id="updateStatus" role="status" aria-live="polite"></div>
+ <div class="layout">
+  <section class="mainpanel"><div class="panelhead"><span id="viewTitle">RADAR DISPLAY · NEWARK APPROACH / TOWER</span><span id="viewHint">SELECT TARGET · ISSUE CLEARANCE</span></div><canvas id="scene" width="1100" height="590"></canvas></section>
+  <aside class="sidepanel">
+   <div class="section">
+    <h3>SELECTED AIRCRAFT</h3><div class="selected" id="selectedCard"><div class="callsign">UNITED 2147</div><div class="meta">ARRIVAL · B737-800 · 6.2 NM FINAL</div><div class="stats"><div class="stat"><b>2,400</b><small>ALT FT</small></div><div class="stat"><b>145</b><small>KNOTS</small></div><div class="stat"><b>220°</b><small>HEADING</small></div></div></div>
+    <div class="actions">
+     <button class="action green" data-action="land">Clear to land</button><button class="action" data-action="approach">Continue approach</button>
+     <button class="action amber" data-action="pushback">Approve pushback</button><button class="action" data-action="taxi">Taxi to gate</button><button class="action" data-action="taxiRunway">Taxi to runway</button><button class="action" data-action="hold">Hold / hold short</button><button class="action" data-action="continueTaxi">Continue taxi</button><button class="action" data-action="exitRunway">Exit runway when able</button><button class="action red" data-action="goAround">Go around</button>
+     <button class="action" data-action="lineup">Line up & wait</button><button class="action green" data-action="takeoff">Clear for takeoff</button>
+    </div>
+   </div>
+   <div class="section"><h3>TRAFFIC · CLICK TO SELECT</h3><div class="aircraft-list" id="aircraftList"></div></div>
+   <div class="section" style="flex:1;min-height:190px"><h3>RADIO / PILOT READBACK</h3><div class="comms" id="comms"><div class="msg"><div class="who">SYSTEM</div><div class="words">Newark Tower simulation online. Select an aircraft and issue an instruction.</div></div></div></div>
+   <div class="section"><h3>RUNWAY STATUS · SIMULATED</h3><div class="runway-strip"><span class="runway-chip">04L / 22R · OPEN</span><span class="runway-chip">04R / 22L · OPEN</span><span class="runway-chip">11 / 29 · OPEN</span></div></div>
+  </aside>
+ </div>
+ <footer><span>SIMULATION ONLY · Not connected to real aircraft, ATC systems, or live traffic. Not for operational use or certified training.</span><span>Taxi routes are illustrative overlays aligned to the satellite reference; not official chart data.</span></footer>
+</main>
+<script src="app.js" defer></script>
+<script src="update.js" defer></script>
+</body></html>
