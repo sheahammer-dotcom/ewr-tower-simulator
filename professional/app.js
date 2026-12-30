@@ -28,6 +28,9 @@ const aircraft=[
 {id:5,call:'DELTA 451',type:'A321',kind:'ARRIVAL',x:80,y:270,alt:3600,spd:175,hdg:220,phase:'approach',runway:'22L',color:'#ff9c9c',progress:.22},
 {id:6,call:'PORTER 208',type:'E195',kind:'DEPARTURE',x:940,y:490,alt:0,spd:0,hdg:40,phase:'gate',runway:'22R',color:'#e8e8a0',progress:0}
 ];
+const initialAircraft=aircraft.map(a=>({...a}));
+const scenarios={easy:{count:3,pace:.65,spawn:90},medium:{count:6,pace:1,spawn:50},hard:{count:10,pace:1.3,spawn:24}};
+let sessionActive=false,spawnElapsed=0,spawnInterval=50,sessionLevel='medium';
 let selected=1,view='tower',last=0,raf=0,recognition=null,listening=false,zoom=2.5,voiceProfiles={},lastHit=null;
 const Pro=globalThis.EWRPro;
 const weather={condition:'clear',hour:14,windDir:220,wind:8,visibility:10,pace:1};
@@ -162,11 +165,11 @@ function parseCommand(raw){
  }
  $('command').value='';
 }
-function addTraffic(){
+function addTraffic(automatic=false){
  if(aircraft.filter(a=>a.phase!=='departed').length>=24){log('SYSTEM','Traffic limit reached (24 active aircraft).');return}
  const calls=['AMERICAN 173','UNITED 551','SOUTHWEST 921','AIR CANADA 804','SPIRIT 390','UPS 771'];
  const types=['A320','B738','E175','B752'];let n=aircraft.length+1,kind=Math.random()>.45?'ARRIVAL':'DEPARTURE';
- let a={id:n,call:calls[Math.floor(Math.random()*calls.length)]+'-'+n,type:types[Math.floor(Math.random()*types.length)],kind,x:kind==='ARRIVAL'?40:900,y:kind==='ARRIVAL'?150:480,alt:kind==='ARRIVAL'?4300:0,spd:kind==='ARRIVAL'?180:0,hdg:kind==='ARRIVAL'?220:40,phase:kind==='ARRIVAL'?'approach':'gate',runway:kind==='ARRIVAL'?'22L':'22R',color:['#76d5ff','#ffb17c','#b8e6a0'][n%3],progress:0};aircraft.push(a);select(a.id);log('SYSTEM',a.call+' added to scenario.');
+ let a={id:n,call:calls[Math.floor(Math.random()*calls.length)]+'-'+n,type:types[Math.floor(Math.random()*types.length)],kind,x:kind==='ARRIVAL'?40:900,y:kind==='ARRIVAL'?150:480,alt:kind==='ARRIVAL'?4300:0,spd:kind==='ARRIVAL'?180:0,hdg:kind==='ARRIVAL'?220:40,phase:kind==='ARRIVAL'?'approach':'gate',runway:kind==='ARRIVAL'?'22L':'22R',color:['#76d5ff','#ffb17c','#b8e6a0'][n%3],progress:0};aircraft.push(a);if(!automatic)select(a.id);else renderSide();log('SYSTEM',a.call+' added to scenario.');
 }
 function commandPilotResponse(a,txt){pilot(a,txt)}
 function setView(v){if(!Pro.views.includes(v))return;view=v;pan=0;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-pressed',String(b.dataset.view===v))});$('viewTitle').textContent=Pro.labels[v].toUpperCase();$('viewHint').textContent=['tower','runway','cockpit','chase'].includes(v)?'PROCEDURAL 3D · ILLUSTRATIVE':'SIMULATED · SELECT TRAFFIC';}
@@ -174,7 +177,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setView(b.dataset.vie
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{log('YOU / TOWER',getSel().call+' — '+b.textContent);action(b.dataset.action)});
 $('send').onclick=()=>parseCommand($('command').value);
 $('command').addEventListener('keydown',e=>{if(e.key==='Enter')parseCommand(e.target.value)});
-$('newTraffic').onclick=addTraffic;
+$('newTraffic').onclick=()=>addTraffic(false);
 function setDrawer(name){const a=$(name),b=$(name+'Toggle');a.hidden=!a.hidden;b.setAttribute('aria-expanded',String(!a.hidden))}
 $('weatherToggle').onclick=()=>setDrawer('weather');$('settingsToggle').onclick=()=>setDrawer('settings');
 function refreshWeather(){
@@ -194,6 +197,7 @@ $('pilotAudio').value=audioEnabled?'on':'off';$('pilotAudio').onchange=e=>{audio
 $('testAudio').onclick=()=>{if(!('speechSynthesis'in window)){ $('micStatus').textContent='Pilot voice unavailable. Readbacks remain visible.';return;}if(!audioEnabled){$('micStatus').textContent='Enable pilot voice in Settings first.';return}speechSynthesis.cancel();speak('Newark Tower, radio check, loud and clear.',getSel());$('micStatus').textContent='Audio test requested.'};
 function pttVisual(active){$('ptt').classList.toggle('transmitting',active);$('ptt').setAttribute('aria-pressed',String(active));}
 function beginVoice(){
+ if(!sessionActive)return;
  if(binding||pttHeld||voiceStarting||listening||voiceStopping)return;
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){$('micStatus').textContent='Speech recognition unavailable. Use typed or button clearances.';return}
@@ -217,6 +221,7 @@ $('ptt').addEventListener('keydown',e=>{if(['Space','Enter'].includes(e.code)){e
 $('ptt').addEventListener('keyup',e=>{if(['Space','Enter'].includes(e.code)){e.preventDefault();finishVoice()}});
 window.addEventListener('blur',()=>finishVoice(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)finishVoice(true)});
 window.addEventListener('keydown',e=>{
+ if(!sessionActive)return;
  if(binding){e.preventDefault();if(e.code==='Escape'){binding=false;updateKey()}else if(Pro.validKey(e.code))setKey(e.code);else $('bindKey').textContent='Choose a modifier, letter, Space, 0 or 9';return}
  if(e.repeat)return;const editing=['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName);
  if(e.code===pttCode&&(!editing||pttCode==='ControlRight'||pttCode==='ControlLeft')){e.preventDefault();beginVoice();return}
@@ -412,7 +417,7 @@ function draw(t){
 }
 
 function lerpAngle(from,to,t){let d=((to-from+Math.PI*3)%(Math.PI*2))-Math.PI;return from+d*Math.min(1,t)}
-function tick(t){let dt=Math.min((t-last)/1000||0,.05);last=t;if(paused)dt=0;else dt*=weather.pace;
+function tick(t){let dt=Math.min((t-last)/1000||0,.05);last=t;if(!sessionActive||paused){raf=requestAnimationFrame(tick);if(sessionActive)draw(t);return}spawnElapsed+=dt;while(spawnElapsed>=spawnInterval){spawnElapsed-=spawnInterval;addTraffic(true)}dt*=weather.pace;
  aircraft.forEach(a=>{
   const old=mapPlanePosition(a);a.prevAngle=a.angle??old[2]??0;
   if(a.phase==='approach'){a.progress=Math.min(.94,(a.progress||0)+dt*.004);a.alt=Math.max(600,a.alt-dt*20);a.pitch=-2;}
@@ -434,7 +439,18 @@ function tick(t){let dt=Math.min((t-last)/1000||0,.05);last=t;if(paused)dt=0;els
 
 if('speechSynthesis'in window)speechSynthesis.onvoiceschanged=()=>{voiceProfiles={}};
 setInterval(renderSide,500);
-renderSide();log('SYSTEM','Scenario loaded: 6 aircraft, mixed arrivals and departures. Select a target to begin.');raf=requestAnimationFrame(tick);
+function startShift(level){
+ const cfg=scenarios[level];if(!cfg)return false;
+ sessionLevel=level;spawnElapsed=0;spawnInterval=cfg.spawn;paused=false;last=performance.now();
+ aircraft.splice(0,aircraft.length,...(level==='easy'?[initialAircraft[0],initialAircraft[1],initialAircraft[2]]:initialAircraft).map(a=>({...a})));
+ selected=1;listSignature='';voiceProfiles={};$('comms').replaceChildren();$('command').value='';
+ if(level==='hard'){while(aircraft.length<cfg.count)addTraffic(true)}
+ weather.pace=cfg.pace;$('pace').value=String(cfg.pace);$('pause').textContent='Pause';$('simState').textContent='RUNNING';
+ sessionActive=true;setView('tower');renderSide();fit();log('SYSTEM',level.toUpperCase()+' shift started · '+cfg.count+' initial aircraft.');return true;
+}
+function stopShift(){sessionActive=false;finishVoice(true);if('speechSynthesis'in window)speechSynthesis.cancel();}
+globalThis.EWRSession={start:startShift,stop:stopShift,status:()=>({active:sessionActive,level:sessionLevel,count:aircraft.length,pace:weather.pace,spawnInterval})};
+renderSide();raf=requestAnimationFrame(tick);
 setInterval(()=>{let d=new Date();$('clock').textContent='LOCAL '+d.toLocaleTimeString('en-US',{hour12:false})},1000);
 })();
 

@@ -47,3 +47,5 @@ console.log('PASS: typed clearance, readback, go-around, view switching and fram
 
 // Validate the isolated Professional edition in the same deployment gate.
 require('./test-pro.cjs');
+
+require('./test-lounge.cjs');

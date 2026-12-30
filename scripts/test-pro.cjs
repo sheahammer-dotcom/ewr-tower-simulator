@@ -20,7 +20,14 @@ const win={addEventListener:(k,f)=>windowEvents[k]=f,SpeechRecognition:SR};
 const sandbox={document,window:win,Image:class{},URL,ResizeObserver:class{observe(){}},devicePixelRatio:1,performance:{now:()=>0},requestAnimationFrame:cb=>{frame=cb;return 1},setInterval(){},navigator:{userAgent:'Desktop'},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}};
 vm.createContext(sandbox);
 for(const f of ['environment.js','app.js'])vm.runInContext(fs.readFileSync(path.join(root,'professional',f),'utf8'),sandbox);
-const Pro=sandbox.EWRPro;
+const Pro=sandbox.EWRPro,session=sandbox.EWRSession;
+assert.equal(session.status().active,false);
+for(const [level,count,pace,spawnInterval] of [['easy',3,.65,90],['hard',10,1.3,24],['medium',6,1,50]]){
+ assert.equal(session.start(level),true);const status=session.status();
+ assert.equal(status.count,count);assert.equal(status.pace,pace);assert.equal(status.spawnInterval,spawnInterval);assert(status.active);
+ session.stop();assert.equal(session.status().active,false);
+}
+session.start('medium');
 assert.equal(Pro.braking('snow'),.55);assert.equal(Pro.runwayPair('04R'),Pro.runwayPair('22L'));assert(Pro.runwayOccupied({id:1,runway:'04R'},[{id:2,runway:'22L',phase:'landing'}]));
 assert.match(get('selectedCard').innerHTML,/UNITED 2147/);
 for(const [i,tab] of tabs.entries()){tab.onclick();frame(1000+i*16);assert.equal(get('viewTitle').textContent,Pro.labels[viewNames[i]].toUpperCase());}

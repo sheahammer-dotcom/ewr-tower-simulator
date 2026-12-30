@@ -29,3 +29,6 @@ node scripts/test.cjs
 python3 -m http.server 8766 --directory dist
 ```
 Open http://localhost:8766/professional/ (classic at /). No package installation required.
+
+## Shea’s ATC launch experience
+The Professional edition now opens with a 2.8-second splash, then an animated lounge and an explicit Start Shift button. The simulation does not run while the user is in the lounge. Easy starts 3 aircraft at 0.65× pace and adds traffic every 90 seconds; Medium starts 6 at normal pace and adds traffic every 50 seconds; Hard starts 10 at 1.3× pace and adds traffic every 24 seconds. Returning to the lounge ends the session after confirmation. The radio ambience uses fictional tower/pilot exchanges, alternating available system voices and subtle static; it is not live radio. On browsers that block autoplay, tap Enable sound. The original generated optional files `lounge-background.png` and `startup.wav` remain private until authorized for publication. The published source works with a procedural fallback scene and no startup sound if those files are absent. The build includes optional approved files automatically when present.
