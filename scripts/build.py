@@ -30,7 +30,7 @@ print(f'Built EWR simulator {build}')
 
 # Professional is an isolated sibling site. Classic output and hash stay unchanged.
 pro_files = ['index.html', 'styles.css', 'app.js', 'environment.js', 'lounge.js']
-media = {key: name for key, name in [('background', 'lounge-background.png'), ('startup', 'startup.wav')] if (ROOT / 'professional' / name).is_file()}
+media = {key: name for key, name in [('background', 'lounge-background.webp'), ('startup', 'startup.mp3')] if (ROOT / 'professional' / name).is_file()}
 pro_files += list(media.values())
 pro_digest = hashlib.sha256()
 for name in pro_files:
