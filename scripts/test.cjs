@@ -43,3 +43,7 @@ console.log('PASS: typed clearance, readback, go-around, view switching and fram
  confirmed=true;await click();assert.equal(new URL(replaced).searchParams.get('build'),next);
  console.log('PASS: current version check, update cancellation, and reload to published build.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+
+// Validate the isolated Professional edition in the same deployment gate.
+require('./test-pro.cjs');
